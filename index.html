@@ -16,6 +16,7 @@ input{font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border
 .row b{text-align:end}.sum{font-size:18px;margin:14px 0 0}.sum strong{color:var(--good)}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));margin-top:14px}
 .tile{background:var(--zone);border-radius:10px;padding:12px}.tile span{display:block;font-size:13px;color:var(--mute)}
+h2+p{margin:0 0 14px;max-width:66ch}.hint{color:var(--mute);font-size:14px}h3{font:600 17px "Space Grotesk",Inter,sans-serif;margin:20px 0 10px}.tile.main{background:var(--blue);color:#fff}.tile.main span{color:#d6e6ff}
 .big{font-size:28px;font-weight:600;line-height:1.1}.how{color:var(--mute);margin:0}
 footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:13px;color:var(--mute)}
 </style></head><body>
@@ -30,7 +31,18 @@ footer{max-width:1040px;margin:0 auto;padding:0 16px 30px;font-size:13px;color:v
 <div class="card"><h2>Compared with the service price</h2><div class="cmp" id="cmp"></div><p class="sum" id="sum"></p><div class="tiles">
 <div class="tile"><span>Extra jobs per month</span><div class="big" id="t-jobs"></div></div><div class="tile"><span>Jobs needed to cover the price</span><div class="big" id="t-cover"></div></div><div class="tile"><span>Left over each month</span><div class="big" id="t-net"></div></div>
 </div></div>
-<div class="card"><h2>How it works</h2><ol class="how"><li>A customer calls and you're under a sink, on a roof or off the clock.</li><li>Within seconds they get a text from your business number asking how you can help.</li><li>They reply by text, and you book the job instead of losing it to the next plumber.</li></ol></div></main>
+<div class="card" id="voice"><h2>Next step: add a voice AI receptionist</h2>
+<p>Some callers never answer a text. They want to talk to someone now. A voice AI receptionist picks up when you can't, day or night, and books the job while they're still on the phone.</p>
+<div class="fields">
+<label>Missed callers who won't reply to a text<small>Percent of missed callers</small><input id="noreply" type="number" min="0" max="100" step="5" value="50"></label>
+<label>Of those, callers it would book<small>Percent the receptionist books</small><input id="aibook" type="number" min="0" max="100" step="5" value="30"></label>
+<label>Price with the receptionist added<small>Dollars per month, text back included</small><input id="vprice" type="number" min="0" step="10" value="297"></label>
+</div><p class="hint" id="v-hint" hidden></p>
+<div class="tiles">
+<div class="tile main"><span>Extra won back per month</span><div class="big" id="v-month"></div></div><div class="tile"><span>Extra jobs per month</span><div class="big" id="v-jobs"></div></div><div class="tile"><span>Added cost per month</span><div class="big" id="v-step"></div></div><div class="tile"><span>Extra left over each month</span><div class="big" id="v-net"></div></div>
+</div>
+<h3>Won back per month</h3><div class="cmp" id="v-cmp"></div><p class="sum" id="v-sum"></p></div>
+<div class="card"><h2>How it works</h2><ol class="how"><li>A customer calls and you're under a sink, on a roof or off the clock.</li><li>Within seconds they get a text from your business number asking how you can help.</li><li>They reply by text, and you book the job instead of losing it to the next plumber.</li><li>With the voice AI receptionist added, callers who would rather talk reach an AI assistant that takes their details and books the job in your calendar.</li></ol></div></main>
 <footer>These figures are estimates based on the numbers above. A month is counted as 4.33 weeks and a year as 52 weeks. Your actual results depend on your call volume and how many callers book.</footer>
 <script>{const $=i=>document.getElementById(i);const n=i=>{const v=parseFloat($(i).value);return isFinite(v)&&v>0?v:0};const money=v=>(v<0?"−":"")+"$"+Math.round(Math.abs(v)).toLocaleString("en-US");const one=v=>(Math.round(v*10)/10).toLocaleString("en-US");
 function draw(){const share=Math.min(n("book"),100)/100,job=n("job"),price=n("price");const week=n("missed")*share*job,month=week*52/12,year=week*52;
@@ -38,5 +50,10 @@ $("r-week").textContent=money(week);$("r-month").textContent=money(month);$("r-y
 $("cmp").innerHTML=[["Money won back",month,""],["Service price",price,"fee"]].map(([l,v,c])=>`<div class="row"><span>${l}</span><div class="track"><div class="fill ${c}" style="width:${Math.max(2,v/max*100)}%"></div></div><b>${money(v)}</b></div>`).join("");
 $("t-jobs").textContent=one(n("missed")*share*52/12);const cover=job?price/job:0;$("t-cover").textContent=!job?"–":cover<=1?"1 job":Math.ceil(cover)+" jobs";
 $("t-net").textContent=money(month-price);$("t-net").style.color=month-price<0?"":"var(--good)";
-$("sum").innerHTML=month>0&&price>0?(month>=price?`For every $1 you spend, you could get back about <strong>${money(month/price)}</strong>.`:`At these numbers the service costs more than it wins back.`):"Fill in your numbers above to see the result.";}
+$("sum").innerHTML=month>0&&price>0?(month>=price?`For every $1 you spend, you could get back about <strong>${money(month/price)}</strong>.`:`At these numbers the service costs more than it wins back.`):"Fill in your numbers above to see the result.";
+const nr=Math.min(n("noreply"),100)/100,left=Math.min(nr,1-share),vjobs=n("missed")*left*Math.min(n("aibook"),100)/100*52/12,vm=vjobs*job,vp=n("vprice"),step=vp-price;
+$("v-hint").hidden=nr<=1-share+1e-9;$("v-hint").textContent=`You said ${Math.round(share*100)}% of callers already book by text, so this counts the other ${Math.round((1-share)*100)}%.`;
+$("v-month").textContent=money(vm);$("v-jobs").textContent=one(vjobs);$("v-step").textContent=vp?money(step):"–";$("v-net").textContent=vp?money(vm-step):"–";$("v-net").style.color=!vp||vm-step<0?"":"var(--good)";
+const vmax=Math.max(month+vm,1);$("v-cmp").innerHTML=[["Text back only",month],["With receptionist",month+vm]].map(([l,v])=>`<div class="row"><span>${l}</span><div class="track"><div class="fill" style="width:${Math.max(2,v/vmax*100)}%"></div></div><b>${money(v)}</b></div>`).join("");
+const need=job?Math.max(1,Math.ceil(step/job)):0;$("v-sum").innerHTML=!(vm>0&&vp>0)?"Fill in the numbers above to see what the receptionist adds.":step<=0?`That's about <strong>${money(vm)}</strong> more a month, at no added cost.`:vm>=step?`The receptionist adds ${money(step)} a month. <strong>${need===1?"One extra job covers it":need+" extra jobs cover it"}.</strong>`:"At these numbers the receptionist costs more than it wins back.";}
 document.addEventListener("input",draw);draw();}</script></body></html>
